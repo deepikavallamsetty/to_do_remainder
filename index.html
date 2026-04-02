@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart To-Do List with Reminders</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 600px;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-container {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .input-row {
+            margin-bottom: 15px;
+        }
+
+        .input-row:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        #taskInput {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        #taskInput:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .datetime-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        input[type="date"],
+        input[type="time"] {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input[type="date"]:focus,
+        input[type="time"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-row label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        #addBtn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 15px;
+        }
+
+        #addBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #addBtn:active {
+            transform: translateY(0);
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 20px;
+            background: #f0f0f0;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .filter-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .filter-btn.active:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        #taskList {
+            list-style: none;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        #taskList::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #taskList::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        #taskList::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .task-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+
+        .task-item.has-reminder {
+            border-left: 4px solid #f5576c;
+        }
+
+        .task-item.overdue {
+            border-left: 4px solid #ff4757;
+            background: #ffe5e5;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.02);
+            }
+        }
+
+        .task-item.ringing {
+            animation: pulse 0.5s ease-in-out infinite;
+            border-left: 4px solid #ff4757;
+            background: #fff3cd;
+        }
+
+        .task-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+            background: #e8f5e9;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        input[type="checkbox"].task-checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: #667eea;
+            margin-top: 3px;
+            flex-shrink: 0;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: #333;
+            word-break: break-word;
+            margin-bottom: 8px;
+        }
+
+        .task-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .task-info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .task-reminder {
+            background: #fff3cd;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: 500;
+            color: #856404;
+        }
+
+        .task-reminder.overdue {
+            background: #ff4757;
+            color: white;
+        }
+
+        .task-timer {
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .delete-btn, .snooze-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .delete-btn {
+            background: #ff4757;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #ff3838;
+            transform: scale(1.05);
+        }
+
+        .snooze-btn {
+            background: #ffa502;
+            color: white;
+        }
+
+        .snooze-btn:hover {
+            background: #ff9000;
+            transform: scale(1.05);
+        }
+
+        .stats {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+
+        .clear-all-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            display: block;
+            width: 100%;
+        }
+
+        .clear-all-btn:hover {
+            background: #ff3838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .notification-status {
+            text-align: center;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #856404;
+        }
+
+        .notification-status.enabled {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .notification-status button {
+            margin-left: 10px;
+            padding: 5px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .notification-status button:hover {
+            background: #5568d3;
+        }
+
+        /* Modal for alarm sound */
+        .alarm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .alarm-modal.active {
+            display: flex;
+        }
+
+        .alarm-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            animation: bounceIn 0.5s ease;
+        }
+
+        @keyframes bounceIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .alarm-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: ring 0.5s ease-in-out infinite;
+        }
+
+        @keyframes ring {
+            0%, 100% {
+                transform: rotate(-10deg);
+            }
+            50% {
+                transform: rotate(10deg);
+            }
+        }
+
+        .alarm-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .alarm-task {
+            font-size: 18px;
+            color: #667eea;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .alarm-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .alarm-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .alarm-dismiss {
+            background: #667eea;
+            color: white;
+        }
+
+        .alarm-dismiss:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .alarm-snooze {
+            background: #ffa502;
+            color: white;
+        }
+
+        .alarm-snooze:hover {
+            background: #ff9000;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .datetime-row {
+                grid-template-columns: 1fr;
+            }
+
+            .alarm-content {
+                margin: 20px;
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏰ Smart To-Do List</h1>
+        
+        <div class="notification-status" id="notificationStatus">
+            <span id="notificationText">Notifications disabled</span>
+            <button id="enableNotifications">Enable Notifications</button>
+        </div>
+
+        <div class="input-container">
+            <div class="input-row">
+                <label for="taskInput">Task Description</label>
+                <input type="text" id="taskInput" placeholder="Enter your task..." />
+            </div>
+
+            <div class="input-row">
+                <label>Set Reminder (Optional)</label>
+                <div class="datetime-row">
+                    <input type="date" id="taskDate" />
+                    <input type="time" id="taskTime" />
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="checkbox-row">
+                    <input type="checkbox" id="enableAlarm" />
+                    <label for="enableAlarm">Play alarm sound at reminder time</label>
+                </div>
+            </div>
+
+            <button id="addBtn">Add Task</button>
+        </div>
+
+        <div class="filter-container">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="completed">Completed</button>
+            <button class="filter-btn" data-filter="upcoming">Upcoming</button>
+        </div>
+
+        <ul id="taskList"></ul>
+
+        <button class="clear-all-btn" id="clearCompleted">Clear Completed Tasks</button>
+
+        <div class="stats">
+            <div>Task Statistics</div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalTasks">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="activeTasks">0</div>
+                    <div class="stat-label">Active</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="completedTasks">0</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="upcomingTasks">0</div>
+                    <div class="stat-label">Upcoming</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alarm Modal -->
+    <div class="alarm-modal" id="alarmModal">
+        <div class="alarm-content">
+            <div class="alarm-icon">🔔</div>
+            <div class="alarm-title">Task Reminder!</div>
+            <div class="alarm-task" id="alarmTaskText"></div>
+            <div class="alarm-buttons">
+                <button class="alarm-btn alarm-dismiss" id="dismissAlarm">Dismiss</button>
+                <button class="alarm-btn alarm-snooze" id="snoozeAlarm">Snooze 5min</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio for alarm -->
+    <audio id="alarmSound" loop>
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIGWi77eeeTRAMT6fj8LdkHQY4kNfyzXktBSJ2x+/dkUELFFyz6OunVRQLRp/g8r1sIgUrgs7y2Ik2CBlou+3mnkwQC0+n4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRcs+jrp1UVC0ae4O+9bCIFK4LO8tmJNggZaLvt5p5MEAxQp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLPo66dVFQtGnuDvvWwiBSyCzvLZiTYIGWi77eaeTBAMUKfj8LdlHQY3kNfyzHktBSJ2x+/dkUELFFyz6OunVRULRp7g771sIgUsgr7y2Yk2CBlou+3mnkwQDFCn4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRcs+jrp1UVC0ae4O+9bCIFK4LO8tmJNggZaLvt5p5MEAxPp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLPo66dVFQtGnuDvvWwiBSuCzvLZiTYIGWi77eaeTBAMUKfj8LdlHQY3kNfyzHktBSJ2x+/dkUELFFyz6OunVRULRp7g771sIgUrgr7y2Yk2CBlou+3mnkwQDFCn4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRcs+jrp1UVC0ae4O+9bCIFK4K+8tmJNggZaLvt5p5MEAxQp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLPo66dVFQtGnuDvvWwiBSuCvvLZiTYIGWi77eaeTBAMUKfj8LdlHQY3kNfyzHktBSJ2x+/dkUELFFyz6OunVRULRp7g771sIgUrgs7y2Ik2CBlou+3mnkwQDFCn4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRcs+jrp1UVC0ae4O+9bCIFK4LO8tmJNggZaLvt5p5MEAxQp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLPo66dVFQtGnuDvvWwiBSuCzvLZiTYIGWi77eaeTBAMUKfj8LdlHQY3kNfyzHktBSJ2x+/dkUELFFyz6OunVRULRp7g771sIgUrgr7y2Yk2CBlou+3mnkwQDFCn4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRctOjrp1UVC0ae4O+9bCIFK4K+8tmJNggZaLvt5p5MEAxQp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLTo66dVFQtGnuDvvWwiBSuCvvLZiTYIGWi77eaeTBAMUKfj8LdlHQY3kNfyzHktBSJ2x+/dkUELFFyz6OunVRULRp7g771sIgUrgr7y2Yk2CBlou+3mnkwQDFCn4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRcs+jrp1UVC0ae4O+9bCIFK4K+8tmJNggZaLvt5p5MEAxQp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLPo66dVFQtGnuDvvWwiBSuCvvLZiTYIGWi77eaeTBAMUKfj8LdlHQY3kNfyzHktBSJ2x+/dkUELFFyz6OunVRULRp7g771sIgUrgr7y2Yk2CBlou+3mnkwQDFCn4/C3ZR0GN5DX8sx5LQUidsfv3ZFBCxRcs+jrp1UVC0ae4O+9bCIFK4K+8tmJNggZaLvt5p5MEAxQp+Pwt2UdBjeQ1/LMeS0FInbH792RQQsUXLPo66dVFQtGnuDvvWwiBQ==" type="audio/wav">
+    </audio>
+
+    <script>
+        // Get elements
+        const taskInput = document.getElementById('taskInput');
+        const taskDate = document.getElementById('taskDate');
+        const taskTime = document.getElementById('taskTime');
+        const enableAlarm = document.getElementById('enableAlarm');
+        const addBtn = document.getElementById('addBtn');
+        const taskList = document.getElementById('taskList');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const clearCompletedBtn = document.getElementById('clearCompleted');
+        const totalTasksEl = document.getElementById('totalTasks');
+        const activeTasksEl = document.getElementById('activeTasks');
+        const completedTasksEl = document.getElementById('completedTasks');
+        const upcomingTasksEl = document.getElementById('upcomingTasks');
+        const notificationStatus = document.getElementById('notificationStatus');
+        const notificationText = document.getElementById('notificationText');
+        const enableNotificationsBtn = document.getElementById('enableNotifications');
+        const alarmModal = document.getElementById('alarmModal');
+        const alarmTaskText = document.getElementById('alarmTaskText');
+        const dismissAlarmBtn = document.getElementById('dismissAlarm');
+        const snoozeAlarmBtn = document.getElementById('snoozeAlarm');
+        const alarmSound = document.getElementById('alarmSound');
+
+        // Tasks array
+        let tasks = [];
+        let currentFilter = 'all';
+        let notificationsEnabled = false;
+        let checkInterval;
+        let currentAlarmTask = null;
+
+        // Initialize
+        function init() {
+            loadTasks();
+            checkNotificationPermission();
+            startReminderChecker();
+            setMinDateTime();
+        }
+
+        // Set minimum date and time to now
+        function setMinDateTime() {
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            taskDate.min = today;
+        }
+
+        // Check notification permission
+        function checkNotificationPermission() {
+            if ('Notification' in window) {
+                if (Notification.permission === 'granted') {
+                    notificationsEnabled = true;
+                    updateNotificationStatus();
+                } else if (Notification.permission === 'denied') {
+                    notificationText.textContent = 'Notifications blocked by browser';
+                    enableNotificationsBtn.style.display = 'none';
+                }
+            } else {
+                notificationText.textContent = 'Notifications not supported';
+                enableNotificationsBtn.style.display = 'none';
+            }
+        }
+
+        // Enable notifications
+        enableNotificationsBtn.addEventListener('click', async () => {
+            if ('Notification' in window) {
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    notificationsEnabled = true;
+                    updateNotificationStatus();
+                }
+            }
+        });
+
+        // Update notification status display
+        function updateNotificationStatus() {
+            if (notificationsEnabled) {
+                notificationStatus.classList.add('enabled');
+                notificationText.textContent = '✓ Notifications enabled';
+                enableNotificationsBtn.style.display = 'none';
+            }
+        }
+
+        // Load tasks from localStorage
+        function loadTasks() {
+            const savedTasks = localStorage.getItem('smartTasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+                renderTasks();
+            }
+        }
+
+        // Save tasks to localStorage
+        function saveTasks() {
+            localStorage.setItem('smartTasks', JSON.stringify(tasks));
+        }
+
+        // Add task
+        function addTask() {
+            const taskText = taskInput.value.trim();
+            
+            if (taskText === '') {
+                alert('Please enter a task!');
+                return;
+            }
+
+            let reminderDateTime = null;
+            if (taskDate.value && taskTime.value) {
+                reminderDateTime = new Date(`${taskDate.value}T${taskTime.value}`);
+                
+                // Check if reminder is in the past
+                if (reminderDateTime <= new Date()) {
+                    alert('Please set a future date and time for the reminder!');
+                    return;
+                }
+            }
+
+            const task = {
+                id: Date.now(),
+                text: taskText,
+                completed: false,
+                createdDate: new Date().toISOString(),
+                reminderDateTime: reminderDateTime ? reminderDateTime.toISOString() : null,
+                hasAlarm: enableAlarm.checked,
+                notified: false,
+                snoozedUntil: null
+            };
+
+            tasks.unshift(task);
+            
+            // Clear inputs
+            taskInput.value = '';
+            taskDate.value = '';
+            taskTime.value = '';
+            enableAlarm.checked = false;
+            
+            saveTasks();
+            renderTasks();
+
+            if (reminderDateTime) {
+                alert('Task added with reminder! You will be notified at the set time.');
+            }
+        }
+
+        // Delete task
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+
+        // Toggle task completion
+        function toggleTask(id) {
+            const task = tasks.find(task => task.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                if (task.completed) {
+                    task.notified = true; // Don't notify completed tasks
+                }
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        // Snooze task reminder
+        function snoozeTask(id) {
+            const task = tasks.find(task => task.id === id);
+            if (task) {
+                const snoozeTime = new Date();
+                snoozeTime.setMinutes(snoozeTime.getMinutes() + 5);
+                task.snoozedUntil = snoozeTime.toISOString();
+                task.notified = false;
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        // Clear completed tasks
+        function clearCompleted() {
+            const completedCount = tasks.filter(task => task.completed).length;
+            
+            if (completedCount === 0) {
+                alert('No completed tasks to clear!');
+                return;
+            }
+
+            if (confirm(`Delete ${completedCount} completed task(s)?`)) {
+                tasks = tasks.filter(task => !task.completed);
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        // Format date and time for display
+        function formatDateTime(dateTimeStr) {
+            const date = new Date(dateTimeStr);
+            const now = new Date();
+            const diffMs = date - now;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            const timeStr = date.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            const dateStr = date.toLocaleDateString('en-US', { 
+                month: 'short', 
+                day: 'numeric' 
+            });
+
+            if (diffMs < 0) {
+                return `⚠️ ${dateStr} at ${timeStr} (Overdue)`;
+            } else if (diffMins < 60) {
+                return `🔔 ${dateStr} at ${timeStr} (in ${diffMins} mins)`;
+            } else if (diffHours < 24) {
+                return `🔔 ${dateStr} at ${timeStr} (in ${diffHours} hours)`;
+            } else if (diffDays < 7) {
+                return `🔔 ${dateStr} at ${timeStr} (in ${diffDays} days)`;
+            } else {
+                return `🔔 ${dateStr} at ${timeStr}`;
+            }
+        }
+
+        // Get time remaining
+        function getTimeRemaining(dateTimeStr) {
+            const date = new Date(dateTimeStr);
+            const now = new Date();
+            const diffMs = date - now;
+            
+            if (diffMs < 0) return 'Overdue';
+            
+            const diffSecs = Math.floor(diffMs / 1000);
+            const diffMins = Math.floor(diffSecs / 60);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            if (diffDays > 0) {
+                return `${diffDays}d ${diffHours % 24}h`;
+            } else if (diffHours > 0) {
+                return `${diffHours}h ${diffMins % 60}m`;
+            } else if (diffMins > 0) {
+                return `${diffMins}m ${diffSecs % 60}s`;
+            } else {
+                return `${diffSecs}s`;
+            }
+        }
+
+        // Check if task is overdue
+        function isOverdue(task) {
+            if (!task.reminderDateTime || task.completed) return false;
+            const checkTime = task.snoozedUntil || task.reminderDateTime;
+            return new Date(checkTime) < new Date();
+        }
+
+        // Render tasks
+        function renderTasks() {
+            taskList.innerHTML = '';
+
+            // Filter tasks
+            let filteredTasks = tasks;
+            if (currentFilter === 'active') {
+                filteredTasks = tasks.filter(task => !task.completed);
+            } else if (currentFilter === 'completed') {
+                filteredTasks = tasks.filter(task => task.completed);
+            } else if (currentFilter === 'upcoming') {
+                filteredTasks = tasks.filter(task => !task.completed && task.reminderDateTime);
+            }
+
+            // Show empty state if no tasks
+            if (filteredTasks.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'empty-state';
+                emptyState.innerHTML = `
+                    <div class="empty-state-icon">📝</div>
+                    <div>${currentFilter === 'all' ? 'No tasks yet. Add one above!' : 
+                           currentFilter === 'active' ? 'No active tasks!' : 
+                           currentFilter === 'completed' ? 'No completed tasks!' :
+                           'No upcoming reminders!'}</div>
+                `;
+                taskList.appendChild(emptyState);
+            }
+
+            // Render each task
+            filteredTasks.forEach(task => {
+                const li = document.createElement('li');
+                const overdue = isOverdue(task);
+                const hasReminder = task.reminderDateTime !== null;
+                
+                li.className = `task-item ${task.completed ? 'completed' : ''} ${hasReminder ? 'has-reminder' : ''} ${overdue ? 'overdue' : ''}`;
+                
+                let reminderHTML = '';
+                if (hasReminder) {
+                    const checkTime = task.snoozedUntil || task.reminderDateTime;
+                    reminderHTML = `
+                        <div class="task-info-item">
+                            <span class="task-reminder ${overdue ? 'overdue' : ''}">${formatDateTime(checkTime)}</span>
+                        </div>
+                        <div class="task-info-item">
+                            <span class="task-timer">⏱️ ${getTimeRemaining(checkTime)}</span>
+                        </div>
+                    `;
+                }
+
+                const createdDate = new Date(task.createdDate).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric'
+                });
+
+                li.innerHTML = `
+                    <div class="task-header">
+                        <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} 
+                               onchange="toggleTask(${task.id})">
+                        <div class="task-content">
+                            <div class="task-text">${task.text}</div>
+                            <div class="task-info">
+                                <div class="task-info-item">📅 Created: ${createdDate}</div>
+                                ${reminderHTML}
+                            </div>
+                            <div class="task-actions">
+                                <button class="delete-btn" onclick="deleteTask(${task.id})">🗑️ Delete</button>
+                                ${hasReminder && !task.completed ? `<button class="snooze-btn" onclick="snoozeTask(${task.id})">⏰ Snooze 5min</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                taskList.appendChild(li);
+            });
+
+            // Update statistics
+            updateStats();
+        }
+
+        // Update statistics
+        function updateStats() {
+            const total = tasks.length;
+            const active = tasks.filter(task => !task.completed).length;
+            const completed = tasks.filter(task => task.completed).length;
+            const upcoming = tasks.filter(task => !task.completed && task.reminderDateTime).length;
+
+            totalTasksEl.textContent = total;
+            activeTasksEl.textContent = active;
+            completedTasksEl.textContent = completed;
+            upcomingTasksEl.textContent = upcoming;
+        }
+
+        // Show alarm modal
+        function showAlarmModal(task) {
+            currentAlarmTask = task;
+            alarmTaskText.textContent = task.text;
+            alarmModal.classList.add('active');
+            
+            if (task.hasAlarm) {
+                alarmSound.play().catch(e => console.log('Audio play failed:', e));
+            }
+        }
+
+        // Dismiss alarm
+        dismissAlarmBtn.addEventListener('click', () => {
+            alarmModal.classList.remove('active');
+            alarmSound.pause();
+            alarmSound.currentTime = 0;
+            
+            if (currentAlarmTask) {
+                const task = tasks.find(t => t.id === currentAlarmTask.id);
+                if (task) {
+                    task.notified = true;
+                    saveTasks();
+                }
+            }
+            currentAlarmTask = null;
+        });
+
+        // Snooze alarm
+        snoozeAlarmBtn.addEventListener('click', () => {
+            alarmModal.classList.remove('active');
+            alarmSound.pause();
+            alarmSound.currentTime = 0;
+            
+            if (currentAlarmTask) {
+                snoozeTask(currentAlarmTask.id);
+            }
+            currentAlarmTask = null;
+        });
+
+        // Check for reminders
+        function checkReminders() {
+            const now = new Date();
+
+            tasks.forEach(task => {
+                if (task.completed || task.notified || !task.reminderDateTime) {
+                    return;
+                }
+
+                const checkTime = task.snoozedUntil || task.reminderDateTime;
+                const reminderTime = new Date(checkTime);
+
+                // Check if it's time for the reminder (within 1 second)
+                if (now >= reminderTime && (now - reminderTime) < 1000) {
+                    task.notified = true;
+                    saveTasks();
+                    
+                    // Show notification
+                    if (notificationsEnabled) {
+                        new Notification('Task Reminder!', {
+                            body: task.text,
+                            icon: '⏰',
+                            tag: `task-${task.id}`
+                        });
+                    }
+
+                    // Show alarm modal
+                    showAlarmModal(task);
+                    
+                    // Add ringing class
+                    const taskElement = document.querySelector(`[data-task-id="${task.id}"]`);
+                    if (taskElement) {
+                        taskElement.classList.add('ringing');
+                    }
+                }
+            });
+
+            // Re-render to update timers
+            renderTasks();
+        }
+
+        // Start reminder checker (checks every second)
+        function startReminderChecker() {
+            checkInterval = setInterval(checkReminders, 1000);
+        }
+
+        // Filter tasks
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderTasks();
+            });
+        });
+
+        // Event listeners
+        addBtn.addEventListener('click', addTask);
+        
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        clearCompletedBtn.addEventListener('click', clearCompleted);
+
+        // Initialize on load
+        init();
+
+        // Update timers every second
+        setInterval(() => {
+            renderTasks();
+        }, 1000);
+    </script>
+</body>
+</html>
